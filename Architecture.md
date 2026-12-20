@@ -2,12 +2,9 @@
 
 ## One turn, end to end
 
-```
-mic audio ─▶ VAD (end of turn) ─▶ STT ─▶ Retriever (top-k menu items)
-                                              │
-                                              ▼
-speaker ◀── TTS ◀── reply text ◀── Agent ◀─▶ LLMClient + tools ─▶ Cart
-```
+![One spoken turn: from microphone to reply](images/architecture-turn-flow.svg)
+
+*Each column is a module in `src/drivethru/`. The highlighted step is built (M1); the rest is the planned design for M2–M6. The diagram's PlantUML source is [`images/architecture-turn-flow.puml`](images/architecture-turn-flow.puml).*
 
 1. **Voice activity detection** (Silero VAD) decides when the customer has stopped speaking.
 2. **Speech-to-text** (faster-whisper, CPU) turns the audio into text.

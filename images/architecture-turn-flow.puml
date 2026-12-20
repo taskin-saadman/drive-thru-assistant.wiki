@@ -1,0 +1,103 @@
+@startuml architecture-turn-flow
+' One spoken turn through the drive-thru agent (v0.1.0 design).
+' Source for images/architecture-turn-flow.svg; re-render with:
+'   java -jar plantuml.jar -tsvg images/architecture-turn-flow.puml
+' Colours follow DESIGN.md: neutral surfaces, accent (#FFBC0D) = built.
+
+!$built = "#FFBC0D"
+!$planned = "#F7F7F7"
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontColor #292929
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #292929
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #292929
+skinparam ActivityBackgroundColor $planned
+skinparam ActivityBorderColor #7C7C7C
+skinparam ActivityBorderThickness 1
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #7C7C7C
+skinparam ActivityStartColor #292929
+skinparam ActivityEndColor #292929
+skinparam ActivityBarColor #292929
+skinparam SwimlaneBorderColor #7C7C7C
+skinparam SwimlaneBorderThickness 1
+skinparam SwimlaneTitleFontSize 14
+skinparam SwimlaneTitleFontStyle bold
+skinparam SwimlaneTitleBackgroundColor #EDEDED
+skinparam NoteBackgroundColor #FFFFFF
+skinparam NoteBorderColor #7C7C7C
+skinparam NoteFontSize 11
+skinparam TitleFontSize 18
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #7C7C7C
+skinparam LegendFontSize 11
+
+title One spoken turn: from microphone to reply
+
+|Browser + web/|
+start
+:Customer clicks **Start order**
+(only non-voice action);
+:Stream mic audio over WebSocket;
+note right: State: **Listening**
+
+|voice/ (CPU)|
+:Silero VAD detects end of turn;
+:Close mic;
+note right: State: **Thinking**
+:faster-whisper transcribes audio;
+
+|retrieval/|
+:Retriever returns top-k
+matching menu items;
+
+|agent/|
+:Build prompt: conversation
++ retrieved items + tool specs;
+
+repeat
+  |llm/ (GPU)|
+  :LLMClient.chat(messages, tools)
+  ""OllamaClient"" · ""think: false""; <<$built>>
+  |cart/|
+  :Run any requested tools in code
+  (add_item, update_item, remove_item,
+  get_order, search_menu);
+  :Recompute line items and totals;
+  |agent/|
+repeat while (Model returned tool calls?) is (yes: send results back,\nmatched by ""tool_call_id"") not (no: reply text)
+
+:Order-phase state machine checks reply
+(taking items → confirm end of items →
+final read-back → done);
+
+|voice/ (CPU)|
+:Piper synthesises reply audio;
+
+|Browser + web/|
+:Play audio; show caption
+and updated order panel;
+note right: State: **Speaking**
+
+if (Customer confirmed the read-back?) then (yes)
+  :Show final order and total;
+  note right: State: **Done**
+  stop
+else (no / more items)
+  :Reopen mic for next turn;
+  note right: State: **Listening**
+  detach
+endif
+
+legend bottom right
+  |= Colour |= Meaning |
+  |<back:#FFBC0D>      </back>| Built (M1) |
+  |<back:#F7F7F7><color:#7C7C7C>  ░░  </color></back>| Planned (M2–M6) |
+  Prices and totals come only from ""cart/"", never from the model.
+endlegend
+@enduml
