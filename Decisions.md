@@ -1,0 +1,35 @@
+# Decisions
+
+The full decision log lives in `docs/PLAN.md` §3. This page summarises each decision and why it was made.
+
+## Project decisions
+
+| ID | Decision | Status | Why |
+| --- | --- | --- | --- |
+| D1 | v0.1.0 is a skeleton prototype: voice-only ordering + retrieval | Decided | Prove the whole loop works end to end before polishing any single part. |
+| D1a | Voice only; no text input anywhere in the UI | Decided | The product is a drive-thru simulation; a typed fallback would undermine the point. |
+| D1b | Hands-free turn-taking with VAD; one "Start order" click | Decided | Browsers need a user gesture before they allow mic access; after that, nothing should need hands. |
+| D2 | Ollama for v0.1.0, llama.cpp later | Decided | Ollama is the fastest way to prototype. llama.cpp adds grammar-constrained JSON for reliable tool calls. |
+| D3 | FastAPI backend, WebSocket, browser frontend | Decided | Bidirectional streaming of audio and state with a small Python stack. |
+| D4 | A real fast-food menu as the data source | Decided | Realistic item names, sizes and modifiers make the problem honest. |
+| D5 | Every version ships as a GitHub release with a semver tag | Decided | Clear, reviewable checkpoints. |
+| D6 | Order state lives in code, not in the model's context | Decided | Small models make arithmetic and memory mistakes; the cart must be exact. |
+| D7 | Menu data source, scraping method and ETL | **Open** (before M2) | — |
+| D8 | Menu storage format (JSON, JSONL or SQLite) | **Open** (with D7) | — |
+| D9 | `qwen3.5:4b` (Q4_K_M) with thinking disabled (`think: false`) | Decided | It fits in 4 GB of VRAM and supports tool calling. Thinking mode adds seconds of hidden reasoning per turn. |
+| D10 | Python 3.14 managed with `uv` | Decided | The newest Python with wheels for the whole planned speech stack; `uv` gives fast, locked, reproducible environments. |
+
+Until D7 and D8 are decided, development uses a hand-entered fixture of about 15 items in `data/fixtures/menu_sample.json`.
+
+## Implementation decisions
+
+| Milestone | Decision | Why |
+| --- | --- | --- |
+| M0 | `uv.lock` committed; CI and the local Stop hook both use `--locked` | Everyone runs exactly the same dependency versions; a stale lock fails loudly. |
+| M0 | CI workflow token limited to read access | Least privilege for third-party actions. |
+| M1 | Split into an `LLMClient` interface and backend adapters | The v0.2 llama.cpp swap must not ripple into the agent. |
+| M1 | `think: false` hard-coded, not configurable | Enforces D9; nobody can switch thinking on by accident. |
+| M1 | No streaming | One turn at a time and whole-sentence TTS make streaming unnecessary for now. |
+| M1 | `httpx` as the only runtime dependency | Plain HTTP works for both Ollama and llama.cpp's server, is needed by FastAPI tests in M6, and lets tests fake the backend completely. |
+| M1 | Tool-call ids carried through to tool results (`tool_call_id`) | llama.cpp pairs each tool result with its call by id (Ollama pairs by order). Adding the field now keeps M4's tool-result code stable across backends. |
+| M1 | Live-model test is opt-in (`pytest -m ollama`) | CI and everyday test runs need no GPU and finish in well under a second. |
