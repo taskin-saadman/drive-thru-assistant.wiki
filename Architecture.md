@@ -28,10 +28,9 @@ Only one turn happens at a time: the microphone is closed while the agent speaks
 
 ## The LLM layer (built)
 
-```
-agent (M4) ──uses──▶ LLMClient (interface) ◀──implements── OllamaClient   (v0.1)
-                                           ◀──implements── LlamaCppClient (v0.2, planned)
-```
+![The LLM layer: one interface, swappable backends](images/llm-layer.svg)
+
+*Highlighted boxes are built (M1); dashed grey boxes are planned. PlantUML source: [`images/llm-layer.puml`](images/llm-layer.puml).*
 
 - **Neutral types:** `Message`, `ToolSpec`, `ToolCall` and `ChatResponse` are plain dataclasses that belong to this project, not to any backend.
 - **One method:** `LLMClient.chat(messages, tools) -> ChatResponse`. It doesn't stream and takes one turn at a time.

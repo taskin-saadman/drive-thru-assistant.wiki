@@ -1,0 +1,108 @@
+@startuml llm-layer
+' The LLM layer (src/drivethru/llm/) and its planned neighbours.
+' Source for images/llm-layer.svg; re-render with:
+'   java -jar plantuml.jar -tsvg images/llm-layer.puml
+' Colours follow DESIGN.md: accent (#FFBC0D) = built, grey = planned.
+
+!pragma layout smetana
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontColor #292929
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #292929
+skinparam ArrowFontSize 11
+skinparam ClassBorderColor #7C7C7C
+skinparam ClassBorderThickness 1
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #FFBC0D
+skinparam ClassAttributeIconSize 0
+skinparam ClassStereotypeFontSize 10
+skinparam PackageBorderColor #7C7C7C
+skinparam PackageBackgroundColor #FFFFFF
+skinparam PackageFontStyle bold
+skinparam NoteBackgroundColor #FFFFFF
+skinparam NoteBorderColor #7C7C7C
+skinparam NoteFontSize 11
+skinparam TitleFontSize 18
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #7C7C7C
+skinparam LegendFontSize 11
+hide empty members
+hide circle
+
+title The LLM layer: one interface, swappable backends
+
+package "agent/  (M4)" as agentpkg {
+  class Agent <<planned>> #F7F7F7 ##[dashed]7C7C7C {
+    turn loop + order phases
+  }
+}
+
+package "llm/  (M1)" as llmpkg {
+  interface LLMClient <<Protocol>> {
+    + chat(messages: Sequence[Message],\n       tools: Sequence[ToolSpec] = ()) : ChatResponse
+  }
+
+  class OllamaClient {
+    + base_url = "http://localhost:11434"
+    + model = "qwen3.5:4b"
+    --
+    + chat(messages, tools) : ChatResponse
+    + close()
+  }
+
+  class LlamaCppClient <<planned v0.2>> #F7F7F7 ##[dashed]7C7C7C {
+    grammar-constrained JSON
+  }
+
+  class LLMError <<Exception>>
+
+  class Message <<dataclass>> {
+    role: system | user | assistant | tool
+    content: str
+    tool_calls: tuple[ToolCall, ...]
+    tool_name: str | None
+    tool_call_id: str | None
+  }
+  class ToolSpec <<dataclass>> {
+    name: str
+    description: str
+    parameters: JSON Schema
+  }
+  class ToolCall <<dataclass>> {
+    name: str
+    arguments: dict
+    id: str | None
+  }
+  class ChatResponse <<dataclass>> {
+    content: str
+    tool_calls: tuple[ToolCall, ...]
+  }
+}
+
+Agent ..> LLMClient : uses
+LLMClient <|.. OllamaClient
+LLMClient <|.. LlamaCppClient
+LLMClient ..> LLMError : raises
+LLMClient ..> Message
+LLMClient ..> ToolSpec
+LLMClient ..> ChatResponse
+ChatResponse *-- ToolCall
+Message *-- ToolCall
+
+note left of OllamaClient
+  POST /api/chat
+  ""stream: false""
+  ""think: false"" (D9, not configurable)
+end note
+
+legend bottom right
+  |= Colour |= Meaning |
+  |<back:#FFBC0D>      </back>| Built (M1) |
+  |<back:#F7F7F7><color:#7C7C7C>  ░░  </color></back>| Planned (dashed border) |
+  The agent sees only ""LLMClient"" and these types, never a backend's wire format.
+endlegend
+@enduml
