@@ -39,3 +39,9 @@ The v0.1.0 menu is the hand-entered fixture of 15 popular items in `data/fixture
 | M2 | Quantity capped at 99 per line | Without a cap, one line's total could grow without limit. |
 | M2 | Tool errors returned as `{"error": ...}`, not raised | The model can read the message and recover on the next turn. |
 | M2 | Only argument-binding failures reported as "invalid arguments" | A real bug inside a handler is raised, so it is not disguised as bad input from the model. |
+| M3 | BM25 keyword ranking, not embeddings | An embedding model would compete with the LLM for the 4 GB GPU and can only be tested with fakes in CI. BM25 is deterministic and runs in plain Python. |
+| M3 | Standard library only, no new dependency | Keeps the dependency list to what the project has approved. |
+| M3 | Item names weighted three times; meal contents not indexed | A customer who says "fries" means the fries item. Indexing a meal's fries would let the meal outrank them. |
+| M3 | Whole-word matching | Matching inside words adds noise. The trade-off is that "cheese" does not find "Cheeseburger"; this is recorded as a known limitation. |
+| M3 | Speech-friendly normalisation: plurals, accents, filler words, joined word pairs | Spoken orders vary in plurals, accents and compound words ("cheese burger"), and the index should not depend on exact spelling. |
+| M3 | `Menu.search` removed, not kept beside the retriever | Two search paths for the same tool would be two sources of truth. |

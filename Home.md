@@ -8,7 +8,7 @@ The project runs on a single laptop (4 GB VRAM GPU, 16 GB RAM) and uses no paid 
 
 | Version | Status |
 | --- | --- |
-| `v0.1.0`: skeleton prototype | In progress: **M0**, **M1** and **M2** done, **M3** next |
+| `v0.1.0`: skeleton prototype | In progress: **M0**, **M1**, **M2** and **M3** done, **M4** next |
 
 See [[Milestones]] for the full roadmap.
 

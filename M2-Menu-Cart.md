@@ -64,7 +64,7 @@ Every tool returns a plain dictionary that can be turned into JSON. A rejected a
 - **Quantity capped at 99 per line.** Without a cap, one line's total could grow without limit. The tool schemas advertise the same maximum, so the model sees the limit too.
 - **A boolean is not a number.** Python treats `True` as `1`, so the cart and loader reject booleans wherever a number is expected.
 - **Only argument-binding errors reach the model as "invalid arguments".** A real bug inside a handler is raised, not hidden behind a message that looks like bad input.
-- **Substring search for now.** `search_menu` matches names and categories. M3 replaces it with retrieval behind the `Retriever` interface.
+- **Substring search for now.** `search_menu` matched names and categories. M3 replaced it with retrieval behind the `Retriever` interface; see [[M3: Retrieval|M3-Retrieval]].
 
 ## Testing
 
@@ -88,4 +88,4 @@ The first command should report all tests passing. The second should print `15 i
 - **Prices are approximate.** They were taken from a public snapshot and have not been checked against the live menu.
 - **The menu is small.** Fifteen items, one store, no breakfast.
 - **The modifier list is partial.** Only verified surcharges are included, and meal drink swaps are not modelled.
-- **Search is a substring match.** Misspellings and spoken variants won't match until M3.
+- **Search was a substring match.** Misspellings and spoken variants did not match until M3 replaced it with retrieval.
