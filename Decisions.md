@@ -14,12 +14,12 @@ The full decision log lives in `docs/PLAN.md` §3. This page summarises each dec
 | D4 | A real fast-food menu as the data source | Decided | Realistic item names, sizes and modifiers make the problem honest. |
 | D5 | Every version ships as a GitHub release with a semver tag | Decided | Clear, reviewable checkpoints. |
 | D6 | Order state lives in code, not in the model's context | Decided | Small models make arithmetic and memory mistakes; the cart must be exact. |
-| D7 | Menu data source, scraping method and ETL | **Open** (before M2) | — |
-| D8 | Menu storage format (JSON, JSONL or SQLite) | **Open** (with D7) | — |
+| D7 | Menu data source: a hand-curated fixture of 15 popular items for v0.1.0; full menu ETL in v0.2.0 | Decided | A full import is a separate project. A small curated menu is enough to build and demo the ordering flow. |
+| D8 | Menu storage format: JSON (`data/fixtures/menu_sample.json`) | Decided | Read with the standard library, so no new dependency, and the nested sizes and modifiers fit JSON directly. |
 | D9 | `qwen3.5:4b` (Q4_K_M) with thinking disabled (`think: false`) | Decided | It fits in 4 GB of VRAM and supports tool calling. Thinking mode adds seconds of hidden reasoning per turn. |
 | D10 | Python 3.14 managed with `uv` | Decided | The newest Python with wheels for the whole planned speech stack; `uv` gives fast, locked, reproducible environments. |
 
-Until D7 and D8 are decided, development uses a hand-entered fixture of about 15 items in `data/fixtures/menu_sample.json`.
+The v0.1.0 menu is the hand-entered fixture of 15 popular items in `data/fixtures/menu_sample.json`. Breakfast is excluded.
 
 ## Implementation decisions
 
@@ -33,3 +33,9 @@ Until D7 and D8 are decided, development uses a hand-entered fixture of about 15
 | M1 | `httpx` as the only runtime dependency | Plain HTTP works for both Ollama and llama.cpp's server, is needed by FastAPI tests in M6, and lets tests fake the backend completely. |
 | M1 | Tool-call ids carried through to tool results (`tool_call_id`) | llama.cpp pairs each tool result with its call by id (Ollama pairs by order). Adding the field now keeps M4's tool-result code stable across backends. |
 | M1 | Live-model test is opt-in (`pytest -m ollama`) | CI and everyday test runs need no GPU and finish in well under a second. |
+| M2 | Money stored as integer cents | Floating-point rounding can make totals wrong by a cent; integers are exact. |
+| M2 | Readable string ids (`big-mac`) instead of numbers | The model writes item ids in tool calls, so names it can check are safer than opaque numbers. |
+| M2 | A meal has its own price per meal size | Stores price meals as a whole, so storing that price avoids a second set of rules that could disagree. |
+| M2 | Quantity capped at 99 per line | Without a cap, one line's total could grow without limit. |
+| M2 | Tool errors returned as `{"error": ...}`, not raised | The model can read the message and recover on the next turn. |
+| M2 | Only argument-binding failures reported as "invalid arguments" | A real bug inside a handler is raised, so it is not disguised as bad input from the model. |

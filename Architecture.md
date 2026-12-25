@@ -4,7 +4,7 @@
 
 ![One spoken turn: from microphone to reply](images/architecture-turn-flow.svg)
 
-*Each column is a module in `src/drivethru/`. The highlighted step is built (M1); the rest is the planned design for M2–M6. The diagram's PlantUML source is [`images/architecture-turn-flow.puml`](images/architecture-turn-flow.puml).*
+*Each column is a module in `src/drivethru/`. The highlighted step is built (M1); the rest is the planned design for M3–M6. The menu and cart behind the agent's tools are built in M2; see [[M2: Menu and cart|M2-Menu-Cart]]. The diagram's PlantUML source is [`images/architecture-turn-flow.puml`](images/architecture-turn-flow.puml).*
 
 1. **Voice activity detection** (Silero VAD) decides when the customer has stopped speaking.
 2. **Speech-to-text** (faster-whisper, CPU) turns the audio into text.
@@ -19,8 +19,8 @@ Only one turn happens at a time: the microphone is closed while the agent speaks
 | Module | Responsibility | Status |
 | --- | --- | --- |
 | `llm/` | `LLMClient` interface and the Ollama adapter | **Built in M1** |
-| `menu/` | Menu loading and the item model | M2 |
-| `cart/` | Order state and the agent tools (`search_menu`, `add_item`, `update_item`, `remove_item`, `get_order`) | M2 |
+| `menu/` | Menu loading and the item model | **Built in M2** |
+| `cart/` | Order state and the agent tools (`search_menu`, `add_item`, `update_item`, `remove_item`, `get_order`) | **Built in M2** |
 | `retrieval/` | `Retriever` interface and a simple v0.1 implementation | M3 |
 | `agent/` | Turn loop and the order-phase state machine | M4 |
 | `voice/` | VAD, STT and TTS wrappers | M5 |
