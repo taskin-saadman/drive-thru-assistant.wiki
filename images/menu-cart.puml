@@ -1,0 +1,125 @@
+@startuml menu-cart
+' The menu and cart (src/drivethru/menu/ and src/drivethru/cart/) and how the agent reaches them.
+' Source for images/menu-cart.svg; re-render with:
+'   java -jar plantuml.jar -tsvg images/menu-cart.puml
+' Colours follow DESIGN.md: accent (#FFBC0D) = built, grey = planned.
+
+!pragma layout smetana
+
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontColor #292929
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #292929
+skinparam ArrowFontSize 11
+skinparam ClassBorderColor #7C7C7C
+skinparam ClassBorderThickness 1
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #FFBC0D
+skinparam ClassAttributeIconSize 0
+skinparam ClassStereotypeFontSize 10
+skinparam PackageBorderColor #7C7C7C
+skinparam PackageBackgroundColor #FFFFFF
+skinparam PackageFontStyle bold
+skinparam NoteBackgroundColor #FFFFFF
+skinparam NoteBorderColor #7C7C7C
+skinparam NoteFontSize 11
+skinparam TitleFontSize 18
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #7C7C7C
+skinparam LegendFontSize 11
+hide empty members
+hide circle
+
+title The menu and cart (M2): prices come from the menu, state lives in the order
+
+package "agent/  (M4)" as agentpkg {
+  class Agent <<planned>> #F7F7F7 ##[dashed]7C7C7C {
+    turn loop + order phases
+  }
+}
+
+package "menu/  (M2)" as menupkg {
+  class Menu {
+    + get(item_id) : MenuItem
+    + search(query, limit) : tuple[MenuItem]
+  }
+
+  class MenuItem <<dataclass>> {
+    id: str
+    name: str
+    category: str
+    sizes: dict[str, cents]
+    meal_sizes: dict[str, cents]
+    --
+    + meal_available : bool
+    + modifier(id) : Modifier | None
+  }
+
+  class Modifier <<dataclass>> {
+    id: str
+    name: str
+    price_cents: int
+  }
+
+  class load_menu <<function>> {
+    load_menu(path) : Menu
+  }
+}
+
+package "cart/  (M2)" as cartpkg {
+  class Order {
+    + add(item_id, size, quantity, meal, modifiers) : LineItem
+    + update(line_id, ...) : LineItem
+    + remove(line_id) : LineItem
+    + unit_price_cents(line) : int
+    + total_cents() : int
+  }
+
+  class LineItem <<dataclass>> {
+    line_id: int
+    item_id: str
+    size: str
+    quantity: int
+    meal: bool
+    modifiers: tuple[str, ...]
+  }
+
+  class CartTools {
+    + call(name, arguments) : dict
+  }
+
+  class ToolSpec <<dataclass>> {
+    name, description, parameters
+  }
+
+  class CartError <<Exception>>
+}
+
+note as N1
+  Every price is read from the Menu.
+  Totals are integer cents.
+  A rejected change leaves the Order untouched.
+end note
+
+Agent ..> CartTools : sends tool calls
+CartTools --> Order : edits
+CartTools ..> ToolSpec : advertises five tools
+CartTools ..> CartError : returns as {"error": ...}
+Order --> Menu : checks options, reads prices
+Order *-- LineItem
+Order ..> CartError : raises
+Menu *-- MenuItem
+MenuItem *-- Modifier
+load_menu ..> Menu : builds
+N1 .. Order
+
+legend bottom right
+  |= Colour |= Meaning |
+  |<back:#FFBC0D>      </back>| Built (M2) |
+  |<back:#F7F7F7><color:#7C7C7C>  ░░  </color></back>| Planned (dashed border) |
+  The cart never trusts a price from the model: it asks the menu.
+endlegend
+@enduml

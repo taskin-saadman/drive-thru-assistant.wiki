@@ -16,6 +16,12 @@ Give the agent a menu to sell from and a cart that is the only source of truth f
 | `cart/` | `tools.py` | `TOOL_SPECS` (the five tool definitions) and `CartTools` (the dispatcher) |
 | `data/fixtures/` | `menu_sample.json` | The v0.1.0 menu: 15 popular items |
 
+### How the pieces fit
+
+![The menu and cart: the agent edits the order, and the order reads prices from the menu](images/menu-cart.svg)
+
+*The cart never works out a price for itself: it asks the menu. Rejected actions raise `CartError`, which the tools return to the model as an error result. PlantUML source: [`images/menu-cart.puml`](images/menu-cart.puml).*
+
 ### The menu
 
 Each item has a name, a category, and prices by size:
